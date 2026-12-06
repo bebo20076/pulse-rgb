@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/brand/logo-256.png" width="128" alt="Pulse RGB logo"></p>
+
 # Pulse RGB  ·  `beta`
 
 **Free, lightweight RGB sync for the AULA HERO 68 HE keyboard and the Logitech G502 HERO mouse.**
