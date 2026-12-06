@@ -66,11 +66,10 @@
 <header>
   <h1><span>Pulse RGB</span> — مزامنة الإضاءة</h1>
   <div class="fps" id="fps">-- fps</div>
+  <span id="langBox"></span>
 </header>
 
-<div class="warnbox" id="nohid" style="margin:14px 14px 0">
-  متصفحك لا يدعم <b>WebHID</b>. المعاينة والأنماط تعمل، لكن التحكم بالأجهزة الحقيقية يحتاج <b>Chrome</b> أو <b>Edge</b> على الكمبيوتر، والموقع لازم يكون على https أو localhost.
-</div>
+<div class="warnbox" id="nohid" style="margin:14px 14px 0" data-i18n-html="nohid"></div>
 
 <div class="layout">
   <!-- Effects library -->
@@ -181,17 +180,13 @@
     <div class="log" id="log"></div>
     <div class="row" style="margin-top:6px"><button id="btnClear" style="font-size:11px;padding:4px 8px">مسح السجل</button><label style="font-size:11px;color:var(--muted)"><input type="checkbox" id="logFrames"> سجّل إطارات الإضاءة</label></div>
 
-    <div class="note">
-      <b>ملاحظات مهمة:</b><br>
-      • الأنماط المتحركة تشتغل <b>والصفحة مفتوحة فقط</b>، لأن الصفحة هي اللي ترسل الألوان.<br>
-      • دعم الماوس مبني على بروتوكول Logitech HID++ (ميزة 0x8070). <b>ما تجرّب على جهازك بعد</b>، فلو ما اشتغل انسخ لي السجل.<br>
-      • الكيبورد: البث يستخدم أمر الإضاءة المباشرة (ما ينحفظ في ذاكرة الكيبورد). لما تقفل الصفحة يرجع الكيبورد لإضاءته المحفوظة. بروتوكول الكيبورد مأخوذ من مشروع OpenAula.
-    </div>
+    <div class="note" data-i18n-html="webNotes"></div>
   </aside>
 </div>
 
 <video id="screenVid" autoplay muted playsinline style="display:none"></video>
 
+<script src="i18n.js"></script>
 <script>
 "use strict";
 /* =========================================================
@@ -274,14 +269,14 @@ async function startAudio(system) {
     const stream = system
       ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
       : await navigator.mediaDevices.getUserMedia({ audio: true });
-    if (!stream.getAudioTracks().length) { log('لا يوجد صوت في المصدر المختار. في Chrome فعّل "مشاركة صوت النظام".', 'er'); return; }
+    if (!stream.getAudioTracks().length) { log(T('لا يوجد صوت في المصدر المختار. في Chrome فعّل "مشاركة صوت النظام".'), 'er'); return; }
     const ac = new AudioContext();
     const src = ac.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
     analyser = ac.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.75;
     src.connect(analyser);
     freq = new Uint8Array(analyser.frequencyBinCount);
-    log('تم تشغيل مصدر الصوت ✓');
-  } catch (e) { log('فشل الصوت: ' + e.message, 'er'); }
+    log(T('تم تشغيل مصدر الصوت ✓'));
+  } catch (e) { log(T('فشل الصوت: {0}', e.message), 'er'); }
 }
 $('btnMic').onclick = () => startAudio(false);
 $('btnSys').onclick = () => startAudio(true);
@@ -293,8 +288,8 @@ $('btnScreen').onclick = async () => {
     const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
     vid.srcObject = s; screenOn = true;
     s.getVideoTracks()[0].onended = () => screenOn = false;
-    log('تم التقاط الشاشة ✓');
-  } catch (e) { log('فشل التقاط الشاشة: ' + e.message, 'er'); }
+    log(T('تم التقاط الشاشة ✓'));
+  } catch (e) { log(T('فشل التقاط الشاشة: {0}', e.message), 'er'); }
 };
 
 /* =========================================================
@@ -473,10 +468,10 @@ function buildList() {
   const list = $('fxList'); list.innerHTML = '';
   const q = $('fxSearch').value.trim();
   for (const [id, fx] of Object.entries(EFFECTS)) {
-    if (q && !fx.name.includes(q) && !fx.cat.includes(q)) continue;
+    const ql = q.toLowerCase(); if (q && ![fx.name, fx.cat, T(fx.name), T(fx.cat)].some(v => v.toLowerCase().includes(ql))) continue;
     const el = document.createElement('div'); el.className = 'fx' + (S.fx === id ? ' active' : '');
     const c = document.createElement('canvas'); c.width = GW; c.height = GH;
-    el.append(c, fx.name); const cat = document.createElement('span'); cat.className = 'cat'; cat.textContent = fx.cat; el.append(cat);
+    el.append(c, T(fx.name)); const cat = document.createElement('span'); cat.className = 'cat'; cat.textContent = T(fx.cat); el.append(cat);
     el.onclick = () => selectFx(id);
     list.append(el); thumbs.push({ id, c, ctx: c.getContext('2d'), data: c.getContext('2d').createImageData(GW, GH) });
   }
@@ -489,7 +484,7 @@ $('fxSearch').oninput = () => { thumbs.length = 0; buildList(); };
 
 /* ---------- Controls ---------- */
 function syncUI() {
-  $('fxName').textContent = EFFECTS[S.fx].name;
+  $('fxName').textContent = T(EFFECTS[S.fx].name);
   for (const k of ['speed', 'bright', 'size', 'c1', 'c2', 'dir']) $(k).value = S[k];
   $('vSpeed').textContent = (+S.speed).toFixed(2) + 'x';
   $('vBright').textContent = Math.round(S.bright * 100) + '%';
@@ -615,24 +610,24 @@ async function connectMouse() {
     if (!devs.length) return;
     // pick the interface that exposes the HID++ long report (vendor page 0xFF00)
     const dev = devs.find(d => d.collections.some(c => c.usagePage === 0xFF00 || c.outputReports?.some(r => r.reportId === 0x11))) || devs[0];
-    log(`جهاز: ${dev.productName} VID=${dev.vendorId.toString(16)} PID=${dev.productId.toString(16)}`);
+    log(T('جهاز: {0}', `${dev.productName} VID=${dev.vendorId.toString(16)} PID=${dev.productId.toString(16)}`));
     const h = new HIDPP(dev); await h.open();
     // ping protocol version (root fn1)
     try { const r = await h.call(0x00, 1, [0, 0, 0xAA]); log(`HID++ ${r[0]}.${r[1]} ✓`); }
-    catch (e) { log('ما رد الجهاز على ping. جرّب تختار واجهة ثانية للماوس، أو اقفل G HUB. (' + e.message + ')', 'er'); }
+    catch (e) { log(T('ما رد الجهاز على ping. جرّب تختار واجهة ثانية للماوس، أو اقفل G HUB. ({0})', e.message), 'er'); }
     // Host mode for onboard profiles (0x8100 fn1 setMode(2)) so software colors aren't overridden
-    try { const op = await h.feature(0x8100); if (op) { await h.call(op, 1, [0x02]); log('Onboard profiles → وضع التحكم من الكمبيوتر ✓'); } }
-    catch (e) { log('0x8100 غير متاحة: ' + e.message, 'er'); }
+    try { const op = await h.feature(0x8100); if (op) { await h.call(op, 1, [0x02]); log(T('Onboard profiles → وضع التحكم من الكمبيوتر ✓')); } }
+    catch (e) { log(T('0x8100 غير متاحة: {0}', e.message), 'er'); }
     const led = await h.feature(0x8070);
-    if (!led) { log('الماوس ما يدعم ميزة 0x8070. ارسل لي هذا السجل.', 'er'); return; }
-    log('ميزة الإضاءة 0x8070 في index ' + led + ' ✓');
-    try { const info = await h.call(led, 0, []); log('عدد مناطق الإضاءة: ' + info[1]); } catch (e) { }
+    if (!led) { log(T('الماوس ما يدعم ميزة 0x8070. ارسل لي هذا السجل.'), 'er'); return; }
+    log(T('ميزة الإضاءة 0x8070 في index {0} ✓', led));
+    try { const info = await h.call(led, 0, []); log(T('عدد مناطق الإضاءة: {0}', info[1])); } catch (e) { }
     h.led = led; mouse = h; mouseLast[0] = mouseLast[1] = null;
-    $('mDot').className = 'dot on'; $('mSub').textContent = 'متصل: ' + dev.productName; $('btnMouseOff').disabled = false;
-  } catch (e) { log('فشل التوصيل: ' + e.message, 'er'); }
+    $('mDot').className = 'dot on'; $('mSub').textContent = T('متصل: {0}', dev.productName); $('btnMouseOff').disabled = false;
+  } catch (e) { log(T('فشل التوصيل: {0}', e.message), 'er'); }
 }
 $('btnMouse').onclick = connectMouse;
-$('btnMouseOff').onclick = async () => { if (mouse) { try { await mouse.dev.close(); } catch (e) { } } mouse = null; $('mDot').className = 'dot'; $('mSub').textContent = 'غير متصل'; $('btnMouseOff').disabled = true; };
+$('btnMouseOff').onclick = async () => { if (mouse) { try { await mouse.dev.close(); } catch (e) { } } mouse = null; $('mDot').className = 'dot'; $('mSub').textContent = T('غير متصل'); $('btnMouseOff').disabled = true; };
 
 let mouseBusy = false, mouseT = 0;
 async function pushMouse(now) {
@@ -648,7 +643,7 @@ async function pushMouse(now) {
       const p = new Array(16).fill(0); p[0] = z; p[1] = 0x01; p[2] = src[0]; p[3] = src[1]; p[4] = src[2]; p[12] = 0x00;
       await mouse.call(mouse.led, 3, p, false);
     }
-  } catch (e) { log('خطأ إرسال للماوس: ' + e.message, 'er'); }
+  } catch (e) { log(T('خطأ إرسال للماوس: {0}', e.message), 'er'); }
   mouseBusy = false;
 }
 
@@ -741,26 +736,26 @@ $('btnKB').onclick = async () => {
     const devs = await navigator.hid.requestDevice({ filters: [] });
     if (!devs.length) return;
     const dev = devs.find(d => d.collections.some(c => (c.outputReports || []).some(r => r.reportId === AULA_RID)));
-    if (!dev) { log('الجهاز المختار ما فيه report 9. تأكد إنك اخترت كيبورد AULA.', 'er'); return; }
-    log(`جهاز: ${dev.productName} VID=${dev.vendorId.toString(16)} PID=${dev.productId.toString(16)}`);
+    if (!dev) { log(T('الجهاز المختار ما فيه report 9. تأكد إنك اخترت كيبورد AULA.'), 'er'); return; }
+    log(T('جهاز: {0}', `${dev.productName} VID=${dev.vendorId.toString(16)} PID=${dev.productId.toString(16)}`));
     const k = new AulaKB(dev); await k.open();
-    kb = k; log('الكيبورد جاهز ✓ (بث مباشر بدون حفظ في الذاكرة)');
-    $('kDot').className = 'dot on'; $('kSub').textContent = 'متصل: ' + dev.productName;
+    kb = k; log(T('الكيبورد جاهز ✓ (بث مباشر بدون حفظ في الذاكرة)'));
+    $('kDot').className = 'dot on'; $('kSub').textContent = T('متصل: {0}', dev.productName);
     $('btnKBOff').disabled = false; $('btnKBStatic').disabled = false; $('sdApply').disabled = false;
     if (S.side.sync) setTimeout(sideFromEffect, 600); else writeSide(true);
-  } catch (e) { log('فشل توصيل الكيبورد: ' + e.message, 'er'); kb = null; }
+  } catch (e) { log(T('فشل توصيل الكيبورد: {0}', e.message), 'er'); kb = null; }
 };
 async function kbRelease() { if (kb) { try { await kb.liveIdle(); } catch (e) { } } }
 window.addEventListener('beforeunload', () => { kbRelease(); });
 $('btnKBOff').onclick = async () => {
   if (kb) { await kbRelease(); try { await kb.dev.close(); } catch (e) { } }
-  kb = null; $('kDot').className = 'dot'; $('kSub').textContent = 'غير متصل';
+  kb = null; $('kDot').className = 'dot'; $('kSub').textContent = T('غير متصل');
   $('btnKBOff').disabled = true; $('btnKBStatic').disabled = true; $('sdApply').disabled = true;
 };
 $('btnKBStatic').onclick = async () => {
   if (!kb) return;
   S.kbStream = false; save(); syncKbUI(); kbTest = false;
-  try { await kb.liveIdle(); await kb.setEffect(0x01, hex2rgb(S.c1)); log('حُفظ لون ثابت في الكيبورد ✓'); } catch (e) { log(e.message, 'er'); }
+  try { await kb.liveIdle(); await kb.setEffect(0x01, hex2rgb(S.c1)); log(T('حُفظ لون ثابت في الكيبورد ✓')); } catch (e) { log(e.message, 'er'); }
 };
 function syncKbUI() { $('kbStream').checked = S.kbStream; $('kbFps').value = S.kbFps; }
 $('kbStream').onchange = async e => { S.kbStream = e.target.checked; save(); if (kb && !S.kbStream) await kbRelease(); };
@@ -769,9 +764,9 @@ syncKbUI();
 
 let kbTest = false;
 document.querySelectorAll('.kt').forEach(b => b.onclick = async () => {
-  if (!kb) { log('وصّل الكيبورد أول', 'er'); return; }
+  if (!kb) { log(T('وصّل الكيبورد أول'), 'er'); return; }
   const t = b.dataset.t;
-  if (t === 'off') { kbTest = false; log('رجعنا للبث'); return; }
+  if (t === 'off') { kbTest = false; log(T('رجعنا للبث')); return; }
   kbTest = true;
   while (kbBusy) await new Promise(r => setTimeout(r, 10));
   const col = { r: [255, 0, 0], g: [0, 255, 0], b: [0, 0, 255] }[t];
@@ -781,7 +776,7 @@ document.querySelectorAll('.kt').forEach(b => b.onclick = async () => {
     if (t === 'row' && k.y === 0) c = [0, 255, 0];
     return [k.aid, ...c];
   });
-  kbTestFrame = list; log('اختبار: ' + b.textContent);
+  kbTestFrame = list; log(T('اختبار: {0}', b.textContent));
 });
 let kbTestFrame = null;
 
@@ -793,7 +788,7 @@ async function pushKB(now) {
     const list = kbTest && kbTestFrame ? kbTestFrame
       : keys.map(k => [k.aid, ...k.color.map(v => Math.round(clamp(v, 0, 255)))]);
     await kb.liveFrame(list);
-  } catch (e) { log('خطأ إرسال للكيبورد: ' + e.message, 'er'); }
+  } catch (e) { log(T('خطأ إرسال للكيبورد: {0}', e.message), 'er'); }
   kbBusy = false;
 }
 
@@ -816,8 +811,8 @@ async function writeSide(force) {
   const wait = 1500 - (performance.now() - sideLastWrite);
   if (wait > 0) { clearTimeout(sideTimer); sideTimer = setTimeout(() => writeSide(force), wait); return; }
   sideLastWrite = performance.now(); sideLastKey = key;
-  try { await kb.send(kb.pkt(0x04, 6, 1, 0, data)); log('الشريط الخلفي: ' + SIDE_MODES[d.mode] + ' ✓'); }
-  catch (e) { log('خطأ الشريط: ' + e.message, 'er'); }
+  try { await kb.send(kb.pkt(0x04, 6, 1, 0, data)); log(T('الشريط الخلفي: {0} ✓', T(SIDE_MODES[d.mode]))); }
+  catch (e) { log(T('خطأ الشريط: {0}', e.message), 'er'); }
 }
 // pick a side mode that matches the current keyboard effect
 function sideFromEffect() {
@@ -858,7 +853,7 @@ $('btnAny').onclick = async () => {
       anyDevs.push(d);
     }
     $('rawDev').innerHTML = anyDevs.map((d, i) => `<option value="${i}">${d.productName} (${d.vendorId.toString(16)}:${d.productId.toString(16)})</option>`).join('');
-    log('تم توصيل ' + ds.length + ' واجهة');
+    log(T('تم توصيل {0} واجهة', ds.length));
   } catch (e) { log(e.message, 'er'); }
 };
 $('btnInfo').onclick = () => {
@@ -868,10 +863,10 @@ $('btnInfo').onclick = () => {
   }
 };
 $('btnRaw').onclick = async () => {
-  const d = anyDevs[+$('rawDev').value]; if (!d) { log('وصّل جهاز أول', 'er'); return; }
+  const d = anyDevs[+$('rawDev').value]; if (!d) { log(T('وصّل جهاز أول'), 'er'); return; }
   const id = parseInt($('rawId').value); const bytes = new Uint8Array($('rawHex').value.trim().split(/[\s,]+/).filter(Boolean).map(x => parseInt(x, 16)));
   try { $('rawKind').value === 'feat' ? await d.sendFeatureReport(id, bytes) : await d.sendReport(id, bytes); log(`TX id=${id}: ` + hex(bytes), 'tx'); }
-  catch (e) { log('فشل الإرسال: ' + e.message, 'er'); }
+  catch (e) { log(T('فشل الإرسال: {0}', e.message), 'er'); }
 };
 
 /* =========================================================
@@ -911,7 +906,9 @@ const _ripplePx = EFFECTS.ripple.px;
 EFFECTS.ripple.px = (x, y, t, p) => _ripplePx(x, y, performance.now() / 1000, p);
 
 if (!('hid' in navigator)) { $('nohid').style.display = 'block'; $('btnMouse').disabled = true; $('btnKB').disabled = true; $('btnAny').disabled = true; }
-buildList(); syncUI(); log('جاهز. اختر نمط، ثم وصّل الماوس.');
+translatePage();
+$('langBox').append(languagePicker(() => { thumbs.length = 0; buildList(); syncUI(); }));
+buildList(); syncUI(); log(T('جاهز. اختر نمط، ثم وصّل الماوس.'));
 requestAnimationFrame(loop);
 </script>
 </body>

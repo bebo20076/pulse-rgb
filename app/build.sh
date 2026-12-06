@@ -5,5 +5,6 @@ cd "$(dirname "$0")"
 rm -rf release && mkdir -p release/PulseRGB
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -s -w" -o release/PulseRGB/PulseRGB.exe .
 cp -r dist/* release/PulseRGB/
+cp dist/i18n.js ../web/i18n.js  # keep the web version in sync
 cd release && python3 -c "import shutil; shutil.make_archive('PulseRGB-windows-x64', 'zip', '.', 'PulseRGB')"
 ls -la PulseRGB PulseRGB-windows-x64.zip

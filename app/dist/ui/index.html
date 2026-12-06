@@ -66,8 +66,9 @@
 <header>
   <h1><span>Pulse RGB</span> — البرنامج</h1>
   <label style="margin-inline-start:auto;font-size:13px"><input type="checkbox" id="enabled"> تشغيل الإضاءة</label>
+  <span id="langBox"></span>
 </header>
-<div class="warnbox" id="offline" style="margin:14px 14px 0">البرنامج مو شغال. شغّل <b>PulseRGB.exe</b> وبعدها حدّث الصفحة.</div>
+<div class="warnbox" id="offline" style="margin:14px 14px 0" data-i18n-html="offline"></div>
 <div class="warnbox" id="fxErr" style="margin:14px 14px 0"></div>
 <div class="layout">
   <aside class="panel">
@@ -123,17 +124,14 @@
     <div style="font-size:12px;color:var(--muted);line-height:2">
       <label><input type="checkbox" id="autostart"> التشغيل مع ويندوز</label><br>
       <label><input type="checkbox" id="typing"> أنماط الكتابة تتفاعل في كل البرامج</label>
-      <div class="note" style="margin-top:4px">خيار الكتابة يخلي البرنامج يعرف <b>أي زر انضغط</b> عشان يرسم التموّج، وما يحفظ أو يرسل أي شيء. بعض برامج الحماية ممكن تشك فيه، عشان كذا هو مطفي افتراضياً.</div>
+      <div class="note" style="margin-top:4px" data-i18n-html="typingNote"></div>
     </div>
     <h3>السجل</h3>
     <div class="log" id="log"></div>
-    <div class="note">
-      • ملف الأنماط <b>effects.js</b> جنب البرنامج. عدّله والبرنامج يحمّله تلقائياً خلال ثانيتين.<br>
-      • اقفل G HUB وموقع/برنامج AULA وOpenAula، لأن ما يقدر برنامجين يتحكمون بنفس الجهاز.<br>
-      • بروتوكول الكيبورد مأخوذ من مشروع OpenAula (Apache-2.0).
-    </div>
+    <div class="note" data-i18n-html="appNotes"></div>
   </aside>
 </div>
+<script src="/i18n.js"></script>
 <script src="/effects.js"></script>
 <script>
 "use strict";
@@ -146,6 +144,10 @@ function push() {
   clearTimeout(pushT);
   pushT = setTimeout(() => fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(C) }).catch(() => { }), 120);
 }
+function statusText(s) {
+  const [k, v] = (s || '').split('|');
+  return { connected: T('متصل: {0}', v), absent: T('غير موصول'), busy: T('مشغول: {0}', v), error: T('خطأ: {0} (اقفل G HUB)', v), lost: T('انفصل') }[k] || s || '';
+}
 async function poll() {
   try {
     const r = await (await fetch('/api/state', { cache: 'no-store' })).json();
@@ -154,11 +156,11 @@ async function poll() {
     if (r.keys && r.keys.length === keys.length * 3) keys.forEach((k, i) => k.color = [r.keys[i * 3], r.keys[i * 3 + 1], r.keys[i * 3 + 2]]);
     if (r.mouse && r.mouse.length === 6) mouseZones.forEach((z, i) => z.color = [r.mouse[i * 3], r.mouse[i * 3 + 1], r.mouse[i * 3 + 2]]);
     const st = r.status || {};
-    $('kSub').textContent = st.keyboard || ''; $('kDot').className = 'dot' + ((st.keyboard || '').startsWith('متصل') ? ' on' : '');
-    $('mSub').textContent = st.mouse || ''; $('mDot').className = 'dot' + ((st.mouse || '').startsWith('متصل') ? ' on' : '');
+    $('kSub').textContent = statusText(st.keyboard); $('kDot').className = 'dot' + ((st.keyboard || '').startsWith('connected') ? ' on' : '');
+    $('mSub').textContent = statusText(st.mouse); $('mDot').className = 'dot' + ((st.mouse || '').startsWith('connected') ? ' on' : '');
     $('autostart').checked = !!r.autostart;
     $('fxErr').style.display = r.effectsError ? 'block' : 'none';
-    $('fxErr').textContent = r.effectsError ? 'خطأ في effects.js (البرنامج يكمل بالنسخة القديمة): ' + r.effectsError : '';
+    $('fxErr').textContent = r.effectsError ? T('خطأ في effects.js (البرنامج يكمل بالنسخة القديمة): {0}', r.effectsError) : '';
     const lg = (r.log || []).join('\n'); if ($('log').textContent !== lg) { $('log').textContent = lg; $('log').scrollTop = 1e9; }
   } catch (e) { online = false; $('offline').style.display = 'block'; }
   setTimeout(poll, 100);
@@ -171,11 +173,11 @@ function buildList() {
   const q = $('fxSearch').value.trim();
   for (const e of pulseEffectList()) {
     if (e.browserOnly) continue;
-    if (q && !e.name.includes(q) && !e.cat.includes(q)) continue;
+    const ql = q.toLowerCase(); if (q && ![e.name, e.cat, T(e.name), T(e.cat)].some(v => v.toLowerCase().includes(ql))) continue;
     const el = document.createElement('div'); el.className = 'fx' + (C && C.fx === e.id ? ' active' : ''); el.dataset.id = e.id;
     const c = document.createElement('canvas'); c.width = GW; c.height = GH;
-    const cat = document.createElement('span'); cat.className = 'cat'; cat.textContent = e.cat;
-    el.append(c, e.name, cat);
+    const cat = document.createElement('span'); cat.className = 'cat'; cat.textContent = T(e.cat);
+    el.append(c, T(e.name), cat);
     el.onclick = () => { C.fx = e.id; push(); buildList(); syncUI(); };
     list.append(el);
     thumbs.push({ id: e.id, ctx: c.getContext('2d'), data: c.getContext('2d').createImageData(GW, GH), st: {} });
@@ -186,7 +188,7 @@ $('fxSearch').oninput = buildList;
 /* ---------- controls ---------- */
 function syncUI() {
   if (!C) return;
-  const fx = EFFECTS[C.fx]; $('fxName').textContent = fx ? fx.name : C.fx;
+  const fx = EFFECTS[C.fx]; $('fxName').textContent = fx ? T(fx.name) : C.fx;
   for (const k of ['speed', 'bright', 'size', 'c1', 'c2', 'dir', 'kbFps']) $(k).value = C[k];
   $('vSpeed').textContent = (+C.speed).toFixed(2) + 'x';
   $('vBright').textContent = Math.round(C.bright * 100) + '%';
@@ -279,6 +281,8 @@ function loop(now) {
   frame++;
   requestAnimationFrame(loop);
 }
+translatePage();
+$('langBox').append(languagePicker(() => { buildList(); syncUI(); }));
 poll(); requestAnimationFrame(loop);
 </script>
 </body>

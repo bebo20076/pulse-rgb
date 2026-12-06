@@ -158,24 +158,39 @@ func hsvRGB(h, s, v float64) (uint8, uint8, uint8) {
 	return uint8(r * 255), uint8(g * 255), uint8(b * 255)
 }
 
+var procGetUserDefaultUILanguage = windows.NewLazySystemDLL("kernel32.dll").NewProc("GetUserDefaultUILanguage")
+
+// tray texts follow the Windows display language (Arabic, French, otherwise English)
+func trayText() map[string]string {
+	r, _, _ := procGetUserDefaultUILanguage.Call()
+	switch r & 0x3FF {
+	case 0x01:
+		return map[string]string{"open": "فتح الإعدادات", "stop": "إيقاف الإضاءة", "start": "تشغيل الإضاءة", "auto": "التشغيل مع ويندوز", "quit": "خروج"}
+	case 0x0C:
+		return map[string]string{"open": "Ouvrir les paramètres", "stop": "Arrêter l’éclairage", "start": "Activer l’éclairage", "auto": "Démarrer avec Windows", "quit": "Quitter"}
+	}
+	return map[string]string{"open": "Open settings", "stop": "Turn lighting off", "start": "Turn lighting on", "auto": "Start with Windows", "quit": "Exit"}
+}
+
 func runTray(a *App) {
+	tx := trayText()
 	systray.Run(func() {
 		iconOn, iconOff := trayIcon(true), trayIcon(false)
 		systray.SetTitle("Pulse RGB")
 		systray.SetTooltip("Pulse RGB")
 		systray.SetIcon(iconOn)
 		systray.SetOnTapped(func() { openURL(baseURL) })
-		mOpen := systray.AddMenuItem("فتح الإعدادات", "")
-		mToggle := systray.AddMenuItem("إيقاف الإضاءة", "")
-		mAuto := systray.AddMenuItemCheckbox("التشغيل مع ويندوز", "", autostartEnabled())
+		mOpen := systray.AddMenuItem(tx["open"], "")
+		mToggle := systray.AddMenuItem(tx["stop"], "")
+		mAuto := systray.AddMenuItemCheckbox(tx["auto"], "", autostartEnabled())
 		systray.AddSeparator()
-		mQuit := systray.AddMenuItem("خروج", "")
+		mQuit := systray.AddMenuItem(tx["quit"], "")
 		refresh := func() {
 			if a.enabled() {
-				mToggle.SetTitle("إيقاف الإضاءة")
+				mToggle.SetTitle(tx["stop"])
 				systray.SetIcon(iconOn)
 			} else {
-				mToggle.SetTitle("تشغيل الإضاءة")
+				mToggle.SetTitle(tx["start"])
 				systray.SetIcon(iconOff)
 			}
 		}

@@ -1,5 +1,6 @@
 package main
 
+// Device status values sent to the page: "connected|<name>", "absent", "busy|<err>", "error|<err>", "lost".
 // Pulse RGB background app: drives the AULA HERO 68 HE keyboard and the Logitech G502 HERO
 // from effects.js, and serves the settings page on http://127.0.0.1:16969
 
@@ -123,13 +124,13 @@ func (a *App) connectDevices() {
 			if d, err := hidOpen(info); err == nil {
 				a.aula = &Aula{dev: d}
 				a.sideKey = ""
-				a.setStatus("keyboard", "متصل: "+info.Product)
+				a.setStatus("keyboard", "connected|"+info.Product)
 				a.logf("keyboard connected: %s", info.Product)
 			} else {
-				a.setStatus("keyboard", "مشغول: "+err.Error())
+				a.setStatus("keyboard", "busy|"+err.Error())
 			}
 		} else {
-			a.setStatus("keyboard", "غير موصول")
+			a.setStatus("keyboard", "absent")
 		}
 	}
 	if a.mouse == nil {
@@ -138,16 +139,16 @@ func (a *App) connectDevices() {
 				m := &G502{dev: d}
 				if err := m.Init(); err != nil {
 					d.Close()
-					a.setStatus("mouse", "خطأ: "+err.Error()+" (اقفل G HUB)")
+					a.setStatus("mouse", "error|"+err.Error())
 					a.logf("mouse init failed: %v", err)
 				} else {
 					a.mouse = m
-					a.setStatus("mouse", "متصل: "+info.Product)
+					a.setStatus("mouse", "connected|"+info.Product)
 					a.logf("mouse connected: %s (lighting zones: %d, led feature %d)", info.Product, m.Zones, m.led)
 				}
 			}
 		} else {
-			a.setStatus("mouse", "غير موصول")
+			a.setStatus("mouse", "absent")
 		}
 	}
 }
@@ -156,14 +157,14 @@ func (a *App) dropAula(err error) {
 	a.logf("keyboard lost: %v", err)
 	a.aula.dev.Close()
 	a.aula = nil
-	a.setStatus("keyboard", "انفصل")
+	a.setStatus("keyboard", "lost")
 }
 
 func (a *App) dropMouse(err error) {
 	a.logf("mouse lost: %v", err)
 	a.mouse.dev.Close()
 	a.mouse = nil
-	a.setStatus("mouse", "انفصل")
+	a.setStatus("mouse", "lost")
 }
 
 // release returns both devices to their own onboard lighting.
@@ -321,14 +322,17 @@ func (a *App) routes() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		ui.ServeHTTP(w, r)
 	})
-	mux.HandleFunc("/effects.js", func(w http.ResponseWriter, r *http.Request) {
-		if !a.allowed(r) {
-			http.Error(w, "forbidden", 403)
-			return
-		}
-		w.Header().Set("Cache-Control", "no-store")
-		http.ServeFile(w, r, filepath.Join(a.dir, "effects.js"))
-	})
+	for _, name := range []string{"effects.js", "i18n.js"} {
+		file := filepath.Join(a.dir, name)
+		mux.HandleFunc("/"+name, func(w http.ResponseWriter, r *http.Request) {
+			if !a.allowed(r) {
+				http.Error(w, "forbidden", 403)
+				return
+			}
+			w.Header().Set("Cache-Control", "no-store")
+			http.ServeFile(w, r, file)
+		})
+	}
 	mux.HandleFunc("/api/state", func(w http.ResponseWriter, r *http.Request) {
 		if !a.allowed(r) {
 			http.Error(w, "forbidden", 403)
@@ -420,7 +424,7 @@ func main() {
 	a.loadConfig()
 	eng, err := NewEngine(filepath.Join(dir, "effects.js"))
 	if err != nil {
-		showError("Pulse RGB", "مشكلة في ملف effects.js:\n"+err.Error())
+		showError("Pulse RGB", "effects.js:\n"+err.Error())
 		return
 	}
 	a.engine = eng

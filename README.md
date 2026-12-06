@@ -23,6 +23,7 @@ More devices are planned. If you want yours supported, open an issue with the mo
 - **Music and screen-ambience effects** (web version)
 - **Side light strip** follows the keyboard effect automatically
 - **Tray app**: keeps running after you close the page, optional start with Windows, ~16 MB, low CPU
+- **English, Français, العربية**: switch the language from the top bar (tray menu follows the Windows language)
 - **Edit effects yourself**: all effects live in one plain `effects.js`, which the app hot-reloads on save
 
 ![Settings page](docs/app-settings.png)
@@ -49,7 +50,7 @@ Open `effects.js` next to the exe and add an entry to `EFFECTS`:
 myEffect: { name: 'My effect', cat: 'Colors', px: (x, y, t, p) => hsv(x / 20 - t * 0.2) },
 ```
 
-`x` is 0–20 across the keyboard and mouse, `y` is 0–5, `t` is time in seconds, `p.c1` / `p.c2` are the two chosen colors. Return `[r, g, b]`. Save the file and the app reloads it within ~2 seconds. A broken edit is reported in the settings page while the previous version keeps running.
+Effect names can be translated in `i18n.js` (optional). `x` is 0–20 across the keyboard and mouse, `y` is 0–5, `t` is time in seconds, `p.c1` / `p.c2` are the two chosen colors. Return `[r, g, b]`. Save the file and the app reloads it within ~2 seconds. A broken edit is reported in the settings page while the previous version keeps running.
 
 ## Build from source
 
@@ -90,4 +91,4 @@ Not affiliated with or endorsed by AULA or Logitech. Product names are used only
 ---
 
 ### بالعربي
-**Pulse RGB** برنامج مجاني وخفيف لمزامنة إضاءة كيبورد **AULA HERO 68 HE** وماوس **Logitech G502 HERO**، فيه أكثر من 60 نمط. المشروع لسا **تجريبي (Beta)**، وبتنضاف أجهزة أكثر مستقبلاً.
+**Pulse RGB** برنامج مجاني وخفيف (عربي / English / Français) لمزامنة إضاءة كيبورد **AULA HERO 68 HE** وماوس **Logitech G502 HERO**، فيه أكثر من 60 نمط. المشروع لسا **تجريبي (Beta)**، وبتنضاف أجهزة أكثر مستقبلاً.
