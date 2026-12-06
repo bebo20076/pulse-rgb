@@ -1,0 +1,12 @@
+Pulse RGB includes or builds on the following work:
+
+- OpenAula (https://github.com/shizunavn/OpenAula), Apache License 2.0.
+  The AULA HERO 68 HE live-RGB protocol (command 0x08 grouped color frames, packet layout,
+  key position table, side-strip zone 6 encoding) follows OpenAula's documentation and code.
+  Pulse RGB's implementation was written independently.
+
+- goja (https://github.com/dop251/goja), MIT License — embedded JavaScript engine.
+- fyne.io/systray (https://github.com/fyne-io/systray), Apache License 2.0 — tray icon.
+- golang.org/x/sys, BSD-3-Clause.
+
+AULA and Logitech are trademarks of their respective owners. This project is not affiliated with them.
