@@ -116,6 +116,17 @@ const DICT = {
   'وصّل جهاز أول': ['Connect a device first', 'Connectez d’abord un appareil'],
   'فشل الإرسال: {0}': ['Send failed: {0}', 'Échec de l’envoi : {0}'],
 
+  // ---- supported devices list ----
+  'الأجهزة المدعومة': ['Supported devices', 'Appareils compatibles'],
+  'ابحث عن جهازك...': ['Search your device...', 'Rechercher votre appareil...'],
+  'الكل': ['All', 'Tous'],
+  'كيبورد': ['Keyboard', 'Clavier'],
+  'ماوس': ['Mouse', 'Souris'],
+  'شغال الآن': ['Working now', 'Fonctionne'],
+  'شغال': ['Working', 'Compatible'],
+  'قريباً': ['Coming soon', 'Bientôt'],
+  'جهازك مش موجود؟ افتح Issue على GitHub واكتب اسم الجهاز.': ['Device not listed? Open an issue on GitHub with its name.', 'Appareil absent ? Ouvrez une issue sur GitHub avec son nom.'],
+
   // ---- effect categories ----
   'أساسي': ['Basic', 'Base'],
   'ألوان': ['Colors', 'Couleurs'],

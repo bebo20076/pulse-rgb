@@ -322,7 +322,7 @@ func (a *App) routes() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		ui.ServeHTTP(w, r)
 	})
-	for _, name := range []string{"effects.js", "i18n.js"} {
+	for _, name := range []string{"effects.js", "i18n.js", "devices.js"} {
 		file := filepath.Join(a.dir, name)
 		mux.HandleFunc("/"+name, func(w http.ResponseWriter, r *http.Request) {
 			if !a.allowed(r) {

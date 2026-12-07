@@ -25,6 +25,7 @@ More devices are planned. If you want yours supported, open an issue with the mo
 - **Music and screen-ambience effects** (web version)
 - **Side light strip** follows the keyboard effect automatically
 - **Tray app**: keeps running after you close the page, optional start with Windows, ~16 MB, low CPU
+- **Searchable device list** in the settings page (supported, beta and coming-soon devices; catalog in `devices.js`)
 - **English, Français, العربية**: switch the language from the top bar (tray menu follows the Windows language)
 - **Edit effects yourself**: all effects live in one plain `effects.js`, which the app hot-reloads on save
 

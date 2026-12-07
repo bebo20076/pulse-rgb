@@ -60,6 +60,15 @@
   .tabs button.active{border-color:var(--accent);color:#fff}
   .hex{width:100%;direction:ltr;font-family:monospace}
   .kbd-hint{font-size:11px;color:var(--muted);text-align:center}
+  .chip{padding:4px 10px;font-size:12px;border-radius:14px}
+  .chip.active{border-color:var(--accent);color:#fff;background:rgba(124,92,255,.18)}
+  .devlist{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+  .dev{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);font-size:13px}
+  .dev:last-child{border-bottom:none}
+  .dev .nm{flex:1}.dev .nm small{display:block;color:var(--muted);font-size:11px}
+  .st{font-size:10px;font-weight:700;padding:2px 7px;border-radius:8px;white-space:nowrap}
+  .st.supported{background:rgba(47,210,122,.15);color:var(--ok)}.st.beta{background:rgba(255,176,32,.15);color:var(--warn)}.st.planned{background:#232a3b;color:var(--muted)}
+  .devempty{padding:12px;color:var(--muted);font-size:12px;text-align:center}
 </style>
 </head>
 <body>
@@ -120,6 +129,12 @@
       <div class="sub" id="mSub">...</div>
       <label style="font-size:12px;color:var(--muted)"><input type="checkbox" id="swapZones"> تبديل المنطقتين (لو اللوقو والـDPI معكوسين)</label>
     </div>
+    <h3>الأجهزة المدعومة</h3>
+    <input class="search" id="devSearch" placeholder="ابحث عن جهازك...">
+    <div class="row" id="devChips" style="margin-bottom:8px;gap:6px">
+      <button class="chip active" data-f="all">الكل</button><button class="chip" data-f="keyboard">كيبورد</button><button class="chip" data-f="mouse">ماوس</button><button class="chip" data-f="supported">شغال الآن</button>
+    </div>
+    <div id="devList" class="devlist"></div>
     <h3>خيارات</h3>
     <div style="font-size:12px;color:var(--muted);line-height:2">
       <label><input type="checkbox" id="autostart"> التشغيل مع ويندوز</label><br>
@@ -132,6 +147,7 @@
   </aside>
 </div>
 <script src="/i18n.js"></script>
+<script src="/devices.js"></script>
 <script src="/effects.js"></script>
 <script>
 "use strict";
@@ -144,6 +160,35 @@ function push() {
   clearTimeout(pushT);
   pushT = setTimeout(() => fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(C) }).catch(() => { }), 120);
 }
+/* ---------- supported devices list (search) ---------- */
+let devFilter = 'all', liveStatus = {};
+function buildDevices() {
+  const q = $('devSearch').value.trim().toLowerCase(), list = $('devList');
+  const typeName = { keyboard: T('كيبورد'), mouse: T('ماوس') };
+  const stName = { supported: T('شغال'), beta: T('تجريبي'), planned: T('قريباً') };
+  const rows = DEVICES.filter(d => {
+    if (devFilter === 'keyboard' || devFilter === 'mouse') { if (d.type !== devFilter) return false; }
+    else if (devFilter === 'supported' && d.status === 'planned') return false;
+    const hay = [d.brand, d.name, d.brand + ' ' + d.name, d.usb || '', typeName[d.type], d.type].join(' ').toLowerCase();
+    return !q || q.split(/\s+/).every(w => hay.includes(w));
+  });
+  list.innerHTML = '';
+  if (!rows.length) { const e = document.createElement('div'); e.className = 'devempty'; e.textContent = T('جهازك مش موجود؟ افتح Issue على GitHub واكتب اسم الجهاز.'); list.append(e); return; }
+  for (const d of rows) {
+    const el = document.createElement('div'); el.className = 'dev';
+    const on = d.slot && (liveStatus[d.slot] || '').startsWith('connected');
+    const dot = document.createElement('span'); dot.className = 'dot' + (on ? ' on' : ''); dot.style.visibility = d.slot ? 'visible' : 'hidden';
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = d.brand + ' ' + d.name;
+    const sm = document.createElement('small'); sm.textContent = typeName[d.type] + (d.version ? ' · ' + d.version : '') + (d.usb ? ' · ' + d.usb : ''); nm.append(sm);
+    const st = document.createElement('span'); st.className = 'st ' + d.status; st.textContent = stName[d.status];
+    el.append(dot, nm, st); list.append(el);
+  }
+}
+$('devSearch').oninput = buildDevices;
+document.querySelectorAll('#devChips .chip').forEach(b => b.onclick = () => {
+  devFilter = b.dataset.f; document.querySelectorAll('#devChips .chip').forEach(x => x.classList.toggle('active', x === b)); buildDevices();
+});
+
 function statusText(s) {
   const [k, v] = (s || '').split('|');
   return { connected: T('متصل: {0}', v), absent: T('غير موصول'), busy: T('مشغول: {0}', v), error: T('خطأ: {0} (اقفل G HUB)', v), lost: T('انفصل') }[k] || s || '';
@@ -156,6 +201,7 @@ async function poll() {
     if (r.keys && r.keys.length === keys.length * 3) keys.forEach((k, i) => k.color = [r.keys[i * 3], r.keys[i * 3 + 1], r.keys[i * 3 + 2]]);
     if (r.mouse && r.mouse.length === 6) mouseZones.forEach((z, i) => z.color = [r.mouse[i * 3], r.mouse[i * 3 + 1], r.mouse[i * 3 + 2]]);
     const st = r.status || {};
+    if (st.keyboard !== liveStatus.keyboard || st.mouse !== liveStatus.mouse) { liveStatus = { keyboard: st.keyboard, mouse: st.mouse }; buildDevices(); }
     $('kSub').textContent = statusText(st.keyboard); $('kDot').className = 'dot' + ((st.keyboard || '').startsWith('connected') ? ' on' : '');
     $('mSub').textContent = statusText(st.mouse); $('mDot').className = 'dot' + ((st.mouse || '').startsWith('connected') ? ' on' : '');
     $('autostart').checked = !!r.autostart;
@@ -282,7 +328,8 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 translatePage();
-$('langBox').append(languagePicker(() => { buildList(); syncUI(); }));
+$('langBox').append(languagePicker(() => { buildList(); syncUI(); buildDevices(); }));
+buildDevices();
 poll(); requestAnimationFrame(loop);
 </script>
 </body>
