@@ -18,6 +18,8 @@ const DEVICES = [
 
   { id: 'aula-hero84he', brand: 'AULA', name: 'HERO 84 HE', type: 'keyboard', status: 'planned', version: 'v0.5' },
   { id: 'aula-win68hemax', brand: 'AULA', name: 'WIN68 HE MAX', type: 'keyboard', status: 'planned', version: 'v0.5' },
+  { id: 'aula-f75', brand: 'AULA', name: 'F75 (wired)', type: 'keyboard', status: 'planned', version: 'v0.5', usb: '258a:010c' },
+  { id: 'aula-f99', brand: 'AULA', name: 'F99 (wired)', type: 'keyboard', status: 'planned', version: 'v0.5', usb: '258a:010c' },
   { id: 'wooting-60he', brand: 'Wooting', name: '60HE', type: 'keyboard', status: 'planned', version: 'v0.5' },
   { id: 'wooting-80he', brand: 'Wooting', name: '80HE', type: 'keyboard', status: 'planned', version: 'v0.5' },
   { id: 'logi-g213', brand: 'Logitech', name: 'G213', type: 'keyboard', status: 'planned', version: 'v0.5' },
