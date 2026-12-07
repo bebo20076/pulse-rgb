@@ -211,9 +211,24 @@ func (a *App) run() {
 	wasEnabled := false
 	sideCheckAfter := time.Time{}
 	lastFx := ""
+	var lastPing time.Time
+	pingFails := 0
 	for now := range tick.C {
 		dt := now.Sub(last).Seconds()
 		last = now
+		// a long gap means Windows slept or the app was frozen: devices usually drop out of
+		// live mode, so reopen them from scratch
+		if dt > 3 {
+			a.logf("resumed after %.0fs pause, reconnecting devices", dt)
+			if a.aula != nil {
+				a.dropAula(errors.New("resume"))
+			}
+			if a.mouse != nil && !mouseBusy.Load() {
+				a.dropMouse(errors.New("resume"))
+			}
+			lastConnect = time.Time{}
+			dt = 0.033
+		}
 		if now.Sub(lastConnect) > 2*time.Second {
 			lastConnect = now
 			a.connectDevices()
@@ -254,6 +269,19 @@ func (a *App) run() {
 		a.lastKB, a.lastMS = keys, mouse
 		a.mu.Unlock()
 
+		// health check every 5 s: if the keyboard stops answering twice in a row, reconnect
+		if a.aula != nil && now.Sub(lastPing) > 5*time.Second {
+			lastPing = now
+			if err := a.aula.Ping(); err != nil {
+				pingFails++
+				if pingFails >= 2 {
+					pingFails = 0
+					a.dropAula(err)
+				}
+			} else {
+				pingFails = 0
+			}
+		}
 		if a.aula != nil && now.Sub(lastKB) >= time.Second/time.Duration(c.KbFps) {
 			lastKB = now
 			if err := a.aula.LiveFrame(keys); err != nil {

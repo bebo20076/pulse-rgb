@@ -52,6 +52,28 @@ func (a *Aula) packet(cmd, zone, total, seq byte, data []byte) []byte {
 	return b
 }
 
+// Ping asks the keyboard for its lighting settings (read-only, 0x84) and waits for the reply.
+// Used as a health check: if the keyboard stops answering, the app reconnects.
+func (a *Aula) Ping() error {
+	for len(a.dev.Input()) > 0 {
+		<-a.dev.Input()
+	}
+	if err := a.dev.Write(a.packet(0x84, 1, 1, 0, nil)); err != nil {
+		return err
+	}
+	deadline := time.After(400 * time.Millisecond)
+	for {
+		select {
+		case r := <-a.dev.Input():
+			if len(r) > 1 && r[0] == aulaReportID && r[1] == 0x84 {
+				return nil
+			}
+		case <-deadline:
+			return errors.New("keyboard did not answer")
+		}
+	}
+}
+
 func (a *Aula) LiveIdle() error { return a.dev.Write(a.packet(0x08, 2, 1, 0, []byte{0, 0, 0})) }
 
 func (a *Aula) Side(mode int, mix bool, rgb [3]byte, bright, speed int) error {
