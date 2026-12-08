@@ -183,21 +183,30 @@ func (a *App) updateSide(c Config) {
 		return
 	}
 	s := c.Side
+	// The side setting is stored in the keyboard's memory and every write restarts the strip,
+	// so only write when the user's choice changes — never because the animation moved.
+	// In "follow keyboard" mode the key is the effect + colors, and the matching side color is
+	// worked out once at that moment.
+	var key string
+	if s.Sync {
+		key = fmt.Sprintf("sync|%s|%s|%s|%d|%d", c.Fx, c.C1, c.C2, s.Bright, s.Speed)
+	} else {
+		key = fmt.Sprintf("%d|%v|%s|%d|%d", s.Mode, s.Mix, s.Color, s.Bright, s.Speed)
+	}
+	if key == a.sideKey || time.Since(a.sideAt) < 1500*time.Millisecond {
+		return
+	}
 	if s.Sync {
 		if auto, err := a.engine.SideFor(a.cfgMap(c)); err == nil {
 			s.Mode, s.Mix, s.Color = auto.Mode, auto.Mix, auto.Color
 		}
-	}
-	key := fmt.Sprintf("%d|%v|%s|%d|%d", s.Mode, s.Mix, s.Color, s.Bright, s.Speed)
-	// the side setting is stored in the keyboard's memory: only write on change, at most every 1.5 s
-	if key == a.sideKey || time.Since(a.sideAt) < 1500*time.Millisecond {
-		return
 	}
 	if err := a.aula.Side(s.Mode, s.Mix, hexRGB(s.Color), s.Bright, s.Speed); err != nil {
 		a.dropAula(err)
 		return
 	}
 	a.sideKey, a.sideAt = key, time.Now()
+	a.logf("side strip set: mode %d, color %s", s.Mode, s.Color)
 }
 
 /* ---------------- main loop ---------------- */
