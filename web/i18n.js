@@ -63,7 +63,6 @@ const DICT = {
   'متعدد الألوان': ['Multicolor', 'Multicolore'],
   'السطوع': ['Brightness', 'Luminosité'],
   'يتبع نمط الكيبورد تلقائياً': ['Follow the keyboard effect automatically', 'Suivre automatiquement l’effet du clavier'],
-  'مزامنة الشريط من الكيبورد نفسه (تجريبي)': ['Let the keyboard sync the strip itself (experimental)', 'Laisser le clavier synchroniser la bande (expérimental)'],
   'تطبيق على الشريط': ['Apply to strip', 'Appliquer à la bande'],
   'مستكشف HID (للهندسة العكسية)': ['HID explorer (reverse engineering)', 'Explorateur HID (rétro-ingénierie)'],
   'السجل': ['Log', 'Journal'],
