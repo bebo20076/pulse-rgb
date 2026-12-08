@@ -1,0 +1,14 @@
+# Device backlog (long-term, worked on gradually)
+
+Devices that have **no solid public protocol documentation** or are **hard/risky to reverse-engineer**.
+They are not on the roadmap yet. We pick them up slowly, together, when there is time.
+Rule for all of them: only ever send lighting commands captured from the vendor's own software —
+never firmware/update commands, never guessed packets.
+
+| Device | Owner has it? | What we know | Risk | Next step |
+|---|---|---|---|---|
+| Redragon K617 Fizz (transparent) | ✅ yes | OpenRGB borrows FL ESPORTS F11 code; `fizzctl` (Linux) exists. Redragon boards often share VID/PID with different protocols. Transparent edition may be a different revision. | Medium (wrong packets can brick) | Get Hardware IDs (VID/PID) from Device Manager |
+| Redragon K552-RGB (Kumara) | ✅ yes | `dokutan/rgb_keyboard` lists a K552 Kumara (PID 0x5104); not confirmed to be the same revision. Some K552-RGB units have no PC software at all. | Medium | Hardware IDs; check if Redragon's K552 RGB software changes the lighting |
+| Redragon M910-KS (wireless) | ✅ yes | No OpenRGB support found. `mouse_m908` lists M910 Ranger at "generic" level only. Wireless goes through a dongle (extra protocol layer). | High (mouse or dongle could be left unusable) | Last in line; if ever tried, wired mode only |
+
+Sources: OpenRGB GitLab issues, github.com/dokutan/rgb_keyboard, github.com/dokutan/mouse_m908, pypi.org/project/fizzctl.
