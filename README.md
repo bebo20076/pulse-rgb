@@ -78,10 +78,17 @@ Open an issue with:
 
 ## Roadmap
 
-- [ ] More keyboards and mice
+- [ ] **v0.2** — community fixes + more Logitech G mice (incl. wireless)
+- [ ] **v0.3** — Effect Studio: build your own animations without code, share them as short codes
+- [ ] **v0.4** — mouse-driven effects (move/click the mouse to send light across the keyboard)
+- [ ] **v0.5** — more keyboards: AULA F75 / F99 / HERO 84 HE / WIN68 HE MAX, Wooting, Logitech G
+- [ ] **Typing practice** — the keyboard lights the next key to press, flashes mistakes, tracks speed and your weakest keys (English + Arabic layouts)
+- [ ] RGB fans (USB controllers) and laptop keyboards
 - [ ] Audio-reactive effects in the app
-- [ ] Per-device effect selection
 - [ ] Signed releases
+- [ ] **v1.0** — stable, once enough devices are community-tested
+
+Long-term device research: [docs/devices-backlog.md](docs/devices-backlog.md)
 
 ## Disclaimer
 
