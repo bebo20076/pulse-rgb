@@ -15,8 +15,8 @@ func (f *fakeDev) Write(b []byte) error {
 func (f *fakeDev) Input() <-chan []byte { return make(chan []byte) }
 func (f *fakeDev) Close()               {}
 
-// The side strip must be written once per user choice, not every time an animated effect moves.
-func TestSideStripNotRewrittenWhileAnimating(t *testing.T) {
+// The side strip is written once per user choice, never while an effect animates.
+func TestSideStripWrittenOnlyOnChange(t *testing.T) {
 	eng, err := NewEngine("dist/effects.js")
 	if err != nil {
 		t.Fatal(err)
@@ -24,21 +24,25 @@ func TestSideStripNotRewrittenWhileAnimating(t *testing.T) {
 	dev := &fakeDev{}
 	a := &App{engine: eng, aula: &Aula{dev: dev}, status: map[string]string{}}
 	c := defaultConfig()
-	c.Fx = "fire" // animated, side follows the average keyboard color
+	c.Fx = "fire"
 	for i := 0; i < 20; i++ {
-		for j := 0; j < 10; j++ {
-			eng.Frame(0.05, a.cfgMap(c))
-		}
-		a.sideAt = time.Now().Add(-time.Hour) // pretend the rate limit has passed
+		eng.Frame(0.05, a.cfgMap(c))
+		a.sideAt = time.Now().Add(-time.Hour)
 		a.updateSide(c)
 	}
 	if len(dev.writes) != 1 {
-		t.Fatalf("side written %d times while animating, want 1", len(dev.writes))
+		t.Fatalf("side written %d times, want 1", len(dev.writes))
 	}
-	c.Fx = "plasma"
+	c.Fx = "plasma" // changing the keyboard effect must not touch the strip
+	a.sideAt = time.Now().Add(-time.Hour)
+	a.updateSide(c)
+	if len(dev.writes) != 1 {
+		t.Fatalf("side rewritten on effect change (writes=%d)", len(dev.writes))
+	}
+	c.Side.Mode = 4 // the user changes the strip
 	a.sideAt = time.Now().Add(-time.Hour)
 	a.updateSide(c)
 	if len(dev.writes) != 2 {
-		t.Fatalf("side not rewritten after effect change (writes=%d)", len(dev.writes))
+		t.Fatalf("side not written after user change (writes=%d)", len(dev.writes))
 	}
 }

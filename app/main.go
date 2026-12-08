@@ -34,7 +34,6 @@ type SideCfg struct {
 	Bright int    `json:"bright"`
 	Speed  int    `json:"speed"`
 	Color  string `json:"color"`
-	Sync   bool   `json:"sync"`
 }
 
 type Config struct {
@@ -54,7 +53,7 @@ type Config struct {
 
 func defaultConfig() Config {
 	return Config{Enabled: true, Fx: "rainbowWave", Speed: 1, Bright: 1, Size: 1, C1: "#7c5cff", C2: "#00e5ff", Dir: 1, KbFps: 30,
-		Side: SideCfg{Mode: 1, Mix: true, Bright: 4, Speed: 2, Color: "#7c5cff", Sync: true}}
+		Side: SideCfg{Mode: 1, Mix: true, Bright: 4, Speed: 2, Color: "#7c5cff"}}
 }
 
 type App struct {
@@ -188,22 +187,10 @@ func (a *App) updateSide(c Config) {
 	}
 	s := c.Side
 	// The side setting is stored in the keyboard's memory and every write restarts the strip,
-	// so only write when the user's choice changes — never because the animation moved.
-	// In "follow keyboard" mode the key is the effect + colors, and the matching side color is
-	// worked out once at that moment.
-	var key string
-	if s.Sync {
-		key = fmt.Sprintf("sync|%s|%s|%s|%d|%d", c.Fx, c.C1, c.C2, s.Bright, s.Speed)
-	} else {
-		key = fmt.Sprintf("%d|%v|%s|%d|%d", s.Mode, s.Mix, s.Color, s.Bright, s.Speed)
-	}
+	// so only write when the user changes it (at most every 1.5 s).
+	key := fmt.Sprintf("%d|%v|%s|%d|%d", s.Mode, s.Mix, s.Color, s.Bright, s.Speed)
 	if key == a.sideKey || time.Since(a.sideAt) < 1500*time.Millisecond {
 		return
-	}
-	if s.Sync {
-		if auto, err := a.engine.SideFor(a.cfgMap(c)); err == nil {
-			s.Mode, s.Mix, s.Color = auto.Mode, auto.Mix, auto.Color
-		}
 	}
 	if err := a.aula.Side(s.Mode, s.Mix, hexRGB(s.Color), s.Bright, s.Speed); err != nil {
 		a.dropAula(err)

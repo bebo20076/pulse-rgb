@@ -120,8 +120,7 @@
           <label><input type="checkbox" id="sdMix"> متعدد الألوان</label>
         </div>
         <label>السطوع <input type="range" id="sdBright" min="0" max="4" step="1" style="width:110px"></label>
-        <label>السرعة <input type="range" id="sdSpeed" min="0" max="4" step="1" style="width:110px"></label><br>
-        <label><input type="checkbox" id="sdSync"> يتبع نمط الكيبورد تلقائياً</label>
+        <label>السرعة <input type="range" id="sdSpeed" min="0" max="4" step="1" style="width:110px"></label>
       </div>
     </div>
     <div class="device">
@@ -265,18 +264,17 @@ function syncUI() {
   $('enabled').checked = C.enabled; $('swapZones').checked = C.swapZones; $('typing').checked = C.typing;
   const d = C.side;
   $('sdMode').value = d.mode; $('sdColor').value = d.color; $('sdMix').checked = d.mix;
-  $('sdBright').value = d.bright; $('sdSpeed').value = d.speed; $('sdSync').checked = d.sync;
+  $('sdBright').value = d.bright; $('sdSpeed').value = d.speed;
   if (!thumbs.length) buildList();
   document.querySelectorAll('.fx').forEach(el => el.classList.toggle('active', el.dataset.id === C.fx));
 }
 const num = new Set(['speed', 'bright', 'size', 'dir', 'kbFps']);
 for (const k of ['speed', 'bright', 'size', 'c1', 'c2', 'dir', 'kbFps']) $(k).addEventListener('input', e => { C[k] = num.has(k) ? +e.target.value : e.target.value; push(); syncUI(); });
 for (const k of ['enabled', 'swapZones', 'typing']) $(k).addEventListener('change', e => { C[k] = e.target.checked; push(); });
-const sideMap = { sdMode: 'mode', sdColor: 'color', sdMix: 'mix', sdBright: 'bright', sdSpeed: 'speed', sdSync: 'sync' };
+const sideMap = { sdMode: 'mode', sdColor: 'color', sdMix: 'mix', sdBright: 'bright', sdSpeed: 'speed' };
 for (const id in sideMap) $(id).addEventListener('change', e => {
   const k = sideMap[id], v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
   C.side[k] = ['mode', 'bright', 'speed'].includes(k) ? +v : v;
-  if (id !== 'sdSync') C.side.sync = false;
   push(); syncUI();
 });
 $('autostart').onchange = e => fetch('/api/autostart?on=' + (e.target.checked ? 1 : 0), { method: 'POST' });
@@ -284,7 +282,7 @@ $('autostart').onchange = e => fetch('/api/autostart?on=' + (e.target.checked ? 
 const _push = push; push = function () { _push(); setTimeout(() => { pushT = null; }, 400); };
 
 /* ---------- preview ---------- */
-const S = { get side() { if (!C) return null; return C.side.sync ? Object.assign({}, C.side, pulseSideFor(C)) : C.side; } };
+const S = { get side() { return C && C.side; } };
 const dc = $('devCanvas'), dctx = dc.getContext('2d');
 const U = 52, OX = 30, OY = 60;
 function rr(x, y, w, h, r) { dctx.beginPath(); dctx.roundRect(x, y, w, h, r); }

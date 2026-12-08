@@ -157,8 +157,7 @@
           <label><input type="checkbox" id="sdMix"> متعدد الألوان</label>
         </div>
         <label>السطوع <input type="range" id="sdBright" min="0" max="4" step="1" style="width:110px"></label>
-        <label>السرعة <input type="range" id="sdSpeed" min="0" max="4" step="1" style="width:110px"></label><br>
-        <label><input type="checkbox" id="sdSync"> يتبع نمط الكيبورد تلقائياً</label>
+        <label>السرعة <input type="range" id="sdSpeed" min="0" max="4" step="1" style="width:110px"></label>
         <div class="row"><button id="sdApply" disabled>تطبيق على الشريط</button></div>
       </div>
     </div>
@@ -247,7 +246,8 @@ const S = Object.assign({
   fx: 'rainbowWave', speed: 1, bright: 1, size: 1, c1: '#7c5cff', c2: '#00e5ff', dir: 1, swapZones: false, kbStream: true, kbFps: 30,
 }, JSON.parse(localStorage.getItem('pulsergb') || '{}'));
 const save = () => localStorage.setItem('pulsergb', JSON.stringify(S));
-S.side = Object.assign({ mode: 1, mix: true, bright: 4, speed: 2, color: '#7c5cff', sync: true }, S.side || {});
+S.side = Object.assign({ mode: 1, mix: true, bright: 4, speed: 2, color: '#7c5cff' }, S.side || {});
+S.side.sync = false; // the strip is set manually (auto-follow was removed)
 if (!S.kbLive) { S.kbLive = 1; S.kbFps = 30; S.kbStream = true; } // migrate old slow setting
 
 /* ---------- Input-reactive state ---------- */
@@ -749,7 +749,7 @@ $('btnKB').onclick = async () => {
     kb = k; log(T('الكيبورد جاهز ✓ (بث مباشر بدون حفظ في الذاكرة)'));
     $('kDot').className = 'dot on'; $('kSub').textContent = T('متصل: {0}', dev.productName);
     $('btnKBOff').disabled = false; $('btnKBStatic').disabled = false; $('sdApply').disabled = false;
-    if (S.side.sync) setTimeout(sideFromEffect, 600); else writeSide(true);
+    writeSide(true);
   } catch (e) { log(T('فشل توصيل الكيبورد: {0}', e.message), 'er'); kb = null; }
 };
 async function kbRelease() { if (kb) { try { await kb.liveIdle(); } catch (e) { } } }
@@ -806,7 +806,7 @@ const SIDE_MODES = ['مطفي', 'قوس قزح', 'دورة ألوان', 'ثاب�
 function syncSideUI() {
   const d = S.side;
   $('sdMode').value = d.mode; $('sdColor').value = d.color; $('sdMix').checked = d.mix;
-  $('sdBright').value = d.bright; $('sdSpeed').value = d.speed; $('sdSync').checked = d.sync;
+  $('sdBright').value = d.bright; $('sdSpeed').value = d.speed;
 }
 let sideLastWrite = 0, sideLastKey = '', sideTimer = null;
 async function writeSide(force) {
@@ -839,12 +839,10 @@ function sideFromEffect() {
   }
   save(); syncSideUI(); writeSide();
 }
-for (const id of ['sdMode', 'sdColor', 'sdMix', 'sdBright', 'sdSpeed', 'sdSync']) $(id).addEventListener('change', e => {
-  const k = { sdMode: 'mode', sdColor: 'color', sdMix: 'mix', sdBright: 'bright', sdSpeed: 'speed', sdSync: 'sync' }[id];
+for (const id of ['sdMode', 'sdColor', 'sdMix', 'sdBright', 'sdSpeed']) $(id).addEventListener('change', e => {
+  const k = { sdMode: 'mode', sdColor: 'color', sdMix: 'mix', sdBright: 'bright', sdSpeed: 'speed' }[id];
   S.side[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-  if (id !== 'sdSync') S.side.sync = false;
   save(); syncSideUI();
-  if (id === 'sdSync' && S.side.sync) sideFromEffect();
 });
 $('sdApply').onclick = () => writeSide(true);
 syncSideUI();

@@ -17,7 +17,6 @@ type Engine struct {
 	vm      *goja.Runtime
 	frame   goja.Callable
 	key     goja.Callable
-	sideFor goja.Callable
 	LastErr string
 }
 
@@ -54,16 +53,12 @@ func (e *Engine) load() error {
 	if err != nil {
 		return err
 	}
-	side, err := get("pulseSideFor")
-	if err != nil {
-		return err
-	}
 	// smoke test so a broken edit never replaces a working engine
 	if _, err := frame(goja.Undefined(), vm.ToValue(0.0), vm.ToValue(map[string]any{"fx": "rainbowWave"})); err != nil {
 		return fmt.Errorf("effects.js: %w", err)
 	}
 	e.mu.Lock()
-	e.vm, e.frame, e.key, e.sideFor, e.mod, e.LastErr = vm, frame, key, side, st.ModTime(), ""
+	e.vm, e.frame, e.key, e.mod, e.LastErr = vm, frame, key, st.ModTime(), ""
 	e.mu.Unlock()
 	return nil
 }
@@ -113,21 +108,4 @@ func (e *Engine) Key(code string) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.key(goja.Undefined(), e.vm.ToValue(code))
-}
-
-type SideAuto struct {
-	Mode  int
-	Mix   bool
-	Color string
-}
-
-func (e *Engine) SideFor(cfg map[string]any) (SideAuto, error) {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	res, err := e.sideFor(goja.Undefined(), e.vm.ToValue(cfg))
-	if err != nil {
-		return SideAuto{}, err
-	}
-	o := res.ToObject(e.vm)
-	return SideAuto{Mode: int(o.Get("mode").ToInteger()), Mix: o.Get("mix").ToBoolean(), Color: o.Get("color").String()}, nil
 }
