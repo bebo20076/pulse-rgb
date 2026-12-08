@@ -142,7 +142,7 @@
       <label><input type="checkbox" id="typing"> أنماط الكتابة تتفاعل في كل البرامج</label>
       <div class="note" style="margin-top:4px" data-i18n-html="typingNote"></div>
     </div>
-    <h3>السجل</h3>
+    <div class="row" style="justify-content:space-between;margin:14px 0 8px"><h3 style="margin:0">السجل</h3><button id="btnCopyLog" style="font-size:12px;padding:5px 10px">📋 نسخ السجل</button></div>
     <div class="log" id="log"></div>
     <div class="note" data-i18n-html="appNotes"></div>
   </aside>
@@ -190,6 +190,29 @@ document.querySelectorAll('#devChips .chip').forEach(b => b.onclick = () => {
   devFilter = b.dataset.f; document.querySelectorAll('#devChips .chip').forEach(x => x.classList.toggle('active', x === b)); buildDevices();
 });
 
+/* ---------- copy log (for bug reports) ---------- */
+let lastState = null;
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { }
+  const ta = document.createElement('textarea'); ta.value = t; document.body.append(ta); ta.select();
+  const ok = document.execCommand('copy'); ta.remove(); return ok;
+}
+$('btnCopyLog').onclick = async () => {
+  const r = lastState || {}, c = r.config || {}, st = r.status || {};
+  const text = [
+    `Pulse RGB ${r.version || '?'} (${r.platform || '?'}) — ${new Date().toISOString()}`,
+    `Keyboard: ${st.keyboard || '-'}`, `Mouse: ${st.mouse || '-'}`,
+    `Effect: ${c.fx} · speed ${c.speed} · brightness ${c.bright} · fps ${c.kbFps}`,
+    `Side: ${JSON.stringify(c.side || {})}`,
+    r.effectsError ? `effects.js error: ${r.effectsError}` : '',
+    '--- log ---', ...(r.log || [])
+  ].filter(Boolean).join('\n');
+  const ok = await copyText('```\n' + text + '\n```');
+  const b = $('btnCopyLog'), old = b.textContent;
+  b.textContent = ok ? T('تم النسخ ✓') : T('ما قدرت أنسخ، حدد السجل وانسخه يدوياً');
+  setTimeout(() => b.textContent = old, 2000);
+};
+
 function statusText(s) {
   const [k, v] = (s || '').split('|');
   return { connected: T('متصل: {0}', v), absent: T('غير موصول'), busy: T('مشغول: {0}', v), error: T('خطأ: {0} (اقفل G HUB)', v), lost: T('انفصل') }[k] || s || '';
@@ -197,7 +220,7 @@ function statusText(s) {
 async function poll() {
   try {
     const r = await (await fetch('/api/state', { cache: 'no-store' })).json();
-    online = true; $('offline').style.display = 'none';
+    online = true; $('offline').style.display = 'none'; lastState = r;
     if (r.rev !== rev && !pushT) { C = r.config; rev = r.rev; syncUI(); }
     if (r.keys && r.keys.length === keys.length * 3) keys.forEach((k, i) => k.color = [r.keys[i * 3], r.keys[i * 3 + 1], r.keys[i * 3 + 2]]);
     if (r.mouse && r.mouse.length === 6) mouseZones.forEach((z, i) => z.color = [r.mouse[i * 3], r.mouse[i * 3 + 1], r.mouse[i * 3 + 2]]);

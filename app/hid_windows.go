@@ -128,20 +128,22 @@ func (d *winHid) Write(b []byte) error {
 	buf := make([]byte, d.info.OutputLen)
 	copy(buf, b)
 	windows.ResetEvent(d.wev)
-	ov := windows.Overlapped{HEvent: d.wev}
-	var n uint32
-	err := windows.WriteFile(d.h, buf, &n, &ov)
+	// OVERLAPPED and the byte count must live on the heap: Windows writes to them after
+	// WriteFile returns, and Go may move a goroutine's stack in the meantime.
+	ov := &windows.Overlapped{HEvent: d.wev}
+	n := new(uint32)
+	err := windows.WriteFile(d.h, buf, n, ov)
 	if err != nil && err != windows.ERROR_IO_PENDING {
 		return err
 	}
 	if err == windows.ERROR_IO_PENDING {
 		r, _ := windows.WaitForSingleObject(d.wev, 1000)
 		if r != windows.WAIT_OBJECT_0 {
-			windows.CancelIoEx(d.h, &ov)
-			windows.GetOverlappedResult(d.h, &ov, &n, true)
+			windows.CancelIoEx(d.h, ov)
+			windows.GetOverlappedResult(d.h, ov, n, true)
 			return errors.New("write timeout")
 		}
-		if err := windows.GetOverlappedResult(d.h, &ov, &n, false); err != nil {
+		if err := windows.GetOverlappedResult(d.h, ov, n, false); err != nil {
 			return err
 		}
 	}
@@ -159,20 +161,20 @@ func (d *winHid) readLoop() {
 		}
 		buf := make([]byte, d.info.InputLen)
 		windows.ResetEvent(ev)
-		ov := windows.Overlapped{HEvent: ev}
-		var n uint32
-		err := windows.ReadFile(d.h, buf, &n, &ov)
+		ov := &windows.Overlapped{HEvent: ev} // heap, see Write
+		n := new(uint32)
+		err := windows.ReadFile(d.h, buf, n, ov)
 		if err == windows.ERROR_IO_PENDING {
 			for {
 				r, _ := windows.WaitForSingleObject(ev, 200)
 				if r == windows.WAIT_OBJECT_0 {
-					err = windows.GetOverlappedResult(d.h, &ov, &n, false)
+					err = windows.GetOverlappedResult(d.h, ov, n, false)
 					break
 				}
 				select {
 				case <-d.closed:
-					windows.CancelIoEx(d.h, &ov)
-					windows.GetOverlappedResult(d.h, &ov, &n, true)
+					windows.CancelIoEx(d.h, ov)
+					windows.GetOverlappedResult(d.h, ov, n, true)
 					return
 				default:
 				}
@@ -188,7 +190,7 @@ func (d *winHid) readLoop() {
 			}
 		}
 		select {
-		case d.in <- buf[:n]:
+		case d.in <- buf[:*n]:
 		default: // drop if nobody is listening
 		}
 	}

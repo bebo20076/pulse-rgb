@@ -5,7 +5,7 @@
 **Free, lightweight RGB sync for the AULA HERO 68 HE keyboard and the Logitech G502 HERO mouse.**
 One effect runs across both devices as if they were one: a wave starts on the keyboard and ends on the mouse.
 
-> ⚠️ **Beta.** Tested on one setup (Windows, wired). Expect rough edges and please report what you find.
+> ⚠️ **Beta.** Tested on one setup (Windows, wired). Expect rough edges and please report what you find: open the settings page, click **📋 Copy log**, and paste it into a GitHub issue.
 
 ![Live preview](docs/preview.png)
 

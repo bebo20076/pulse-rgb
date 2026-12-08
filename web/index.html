@@ -178,7 +178,7 @@
       <div class="row" style="margin-top:8px"><button id="btnRaw">إرسال</button><button id="btnInfo">عرض الـCollections</button></div>
     </div>
     <div class="log" id="log"></div>
-    <div class="row" style="margin-top:6px"><button id="btnClear" style="font-size:11px;padding:4px 8px">مسح السجل</button><label style="font-size:11px;color:var(--muted)"><input type="checkbox" id="logFrames"> سجّل إطارات الإضاءة</label></div>
+    <div class="row" style="margin-top:6px"><button id="btnClear" style="font-size:11px;padding:4px 8px">مسح السجل</button><button id="btnCopyLog" style="font-size:11px;padding:4px 8px">📋 نسخ السجل</button><label style="font-size:11px;color:var(--muted)"><input type="checkbox" id="logFrames"> سجّل إطارات الإضاءة</label></div>
 
     <div class="note" data-i18n-html="webNotes"></div>
   </aside>
@@ -564,6 +564,13 @@ function log(msg, cls = '') {
 }
 const hex = a => Array.from(a, b => b.toString(16).padStart(2, '0')).join(' ');
 $('btnClear').onclick = () => logEl.innerHTML = '';
+$('btnCopyLog').onclick = async () => {
+  const text = ['Pulse RGB web — ' + new Date().toISOString(), navigator.userAgent, 'Effect: ' + S.fx,
+    'Keyboard: ' + $('kSub').textContent, 'Mouse: ' + $('mSub').textContent, '--- log ---',
+    ...[...logEl.children].map(d => d.textContent)].join('\n');
+  let ok = true; try { await navigator.clipboard.writeText('```\n' + text + '\n```'); } catch (e) { ok = false; }
+  const b = $('btnCopyLog'), old = b.textContent; b.textContent = ok ? T('تم النسخ ✓') : T('ما قدرت أنسخ، حدد السجل وانسخه يدوياً'); setTimeout(() => b.textContent = old, 2000);
+};
 $('tabLog').onclick = () => { $('rawBox').style.display = 'none'; $('tabLog').classList.add('active'); $('tabRaw').classList.remove('active'); };
 $('tabRaw').onclick = () => { $('rawBox').style.display = ''; $('tabRaw').classList.add('active'); $('tabLog').classList.remove('active'); };
 

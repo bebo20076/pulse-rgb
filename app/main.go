@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,6 +22,9 @@ import (
 )
 
 const port = 16969
+
+// Version is shown in the settings page and in copied logs.
+const Version = "0.1.2-beta"
 
 var baseURL = fmt.Sprintf("http://127.0.0.1:%d/", port)
 
@@ -403,7 +407,7 @@ func (a *App) routes() http.Handler {
 			}
 			return o
 		}
-		out := map[string]any{"config": a.cfg, "rev": a.cfgRev, "status": a.status, "keys": ints(a.lastKB), "mouse": ints(a.lastMS),
+		out := map[string]any{"version": Version, "platform": runtime.GOOS + "/" + runtime.GOARCH, "config": a.cfg, "rev": a.cfgRev, "status": a.status, "keys": ints(a.lastKB), "mouse": ints(a.lastMS),
 			"log": a.logBuf, "effectsError": a.engine.LastErr, "autostart": autostartEnabled()}
 		b, _ := json.Marshal(out)
 		a.mu.Unlock()
@@ -487,7 +491,7 @@ func main() {
 	a.engine = eng
 	go http.Serve(ln, a.routes())
 	go a.run()
-	a.logf("Pulse RGB started")
+	a.logf("Pulse RGB %s started", Version)
 	runTray(a) // blocks until Exit
 	a.release()
 	time.Sleep(150 * time.Millisecond)
