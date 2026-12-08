@@ -12,7 +12,7 @@ never firmware/update commands, never guessed packets.
 
 ### Findings log
 - 2026-12-08: a Redragon keyboard on the owner's PC reports **VID 258A (Sinowealth), PID 002A, REV 9036**, interface MI_00.
-  Not yet confirmed whether this is the K552-RGB or the K617 Fizz. It is **not** the Sonix 0C45:5104 K552 that
+  Owner confirmed this is the **K552-RGB**. It is **not** the Sonix 0C45:5104 K552 that
   `rgb_keyboard` lists, so that project's protocol may not apply. Sinowealth (258A) is the same chip vendor as the AULA F75.
 | Redragon M910-KS (wireless) | ✅ yes | No OpenRGB support found. `mouse_m908` lists M910 Ranger at "generic" level only. Wireless goes through a dongle (extra protocol layer). | High (mouse or dongle could be left unusable) | Last in line; if ever tried, wired mode only |
 
