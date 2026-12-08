@@ -80,10 +80,10 @@ Open an issue with:
 
 ## Roadmap
 
-- [ ] **v0.2** — community fixes + more Logitech G mice (incl. wireless)
+- [ ] **v0.2** — **OpenRGB integration**: drive any device OpenRGB supports (via its SDK server) with Pulse RGB's effects, + community fixes
 - [ ] **v0.3** — Effect Studio: build your own animations without code, share them as short codes
 - [ ] **v0.4** — mouse-driven effects (move/click the mouse to send light across the keyboard)
-- [ ] **v0.5** — more keyboards: AULA F75 / F99 / HERO 84 HE / WIN68 HE MAX, Wooting, Logitech G
+- [ ] **v0.5** — more native devices (no OpenRGB needed): Logitech G mice incl. wireless, AULA F75 / F99 / HERO 84 HE / WIN68 HE MAX, Wooting, Logitech G keyboards
 - [ ] **Typing practice** — the keyboard lights the next key to press, flashes mistakes, tracks speed and your weakest keys (English + Arabic layouts)
 - [ ] RGB fans (USB controllers) and laptop keyboards
 - [ ] Audio-reactive effects in the app
