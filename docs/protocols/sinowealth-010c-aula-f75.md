@@ -3,7 +3,7 @@
 Status: **not implemented, not tested.** Notes written from reading OpenRGB merge request
 [!3062 "Add support for Aula F99 and Aula F75"](https://gitlab.com/CalcProgrammer1/OpenRGB/-/merge_requests/3062)
 (Rodrigo Tavares, Nov 2025). OpenRGB is **GPL-2.0-or-later**: these notes describe the protocol in our
-own words; do not copy OpenRGB code into Pulse RGB (MIT). Whether the MR has been merged/released is unknown.
+own words; do not copy OpenRGB code into Pulse RGB (MIT). As of 2026-12-08 the 010C detector is in OpenRGB's master branch (merged); release status unknown.
 
 ## Device
 - Vendor: Sinowealth (VID `0x258A`, to be confirmed on real hardware), product ID `0x010C`.
