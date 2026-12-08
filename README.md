@@ -2,8 +2,10 @@
 
 # Pulse RGB  ·  `beta`
 
-**Free, lightweight RGB sync for the AULA HERO 68 HE keyboard and the Logitech G502 HERO mouse.**
-One effect runs across both devices as if they were one: a wave starts on the keyboard and ends on the mouse.
+**Free, lightweight RGB lighting app for the AULA HERO 68 HE keyboard and the Logitech G502 HERO mouse.**
+
+- **Have both?** One effect runs across them as if they were one device: a wave starts on the keyboard and ends on the mouse.
+- **Have just one?** That works too. Pulse RGB gives a single keyboard or mouse far more effects than its stock software (67 and counting, plus typing-reactive ones), and you can write your own.
 
 > ⚠️ **Beta.** Tested on one setup (Windows, wired). Expect rough edges and please report what you find: open the settings page, click **📋 Copy log**, and paste it into a GitHub issue.
 
@@ -101,4 +103,4 @@ Not affiliated with or endorsed by AULA or Logitech. Product names are used only
 ---
 
 ### بالعربي
-**Pulse RGB** برنامج مجاني وخفيف (عربي / English / Français) لمزامنة إضاءة كيبورد **AULA HERO 68 HE** وماوس **Logitech G502 HERO**، فيه أكثر من 60 نمط. المشروع لسا **تجريبي (Beta)**، وبتنضاف أجهزة أكثر مستقبلاً.
+**Pulse RGB** برنامج مجاني وخفيف (عربي / English / Français) لإضاءة كيبورد **AULA HERO 68 HE** وماوس **Logitech G502 HERO**، فيه أكثر من 60 نمط. لو عندك الاثنين يزامنهم كأنهم جهاز واحد، ولو عندك واحد بس يعطيه أنماط أكثر بكثير من برنامجه الأصلي. المشروع لسا **تجريبي (Beta)**، وبتنضاف أجهزة أكثر مستقبلاً.
