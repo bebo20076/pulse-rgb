@@ -31,6 +31,7 @@ type SideCfg struct {
 	Speed  int    `json:"speed"`
 	Color  string `json:"color"`
 	Sync   bool   `json:"sync"`
+	HwSync bool   `json:"hwSync"` // experimental: firmware "side light sync" (0x04 zone 0x22)
 }
 
 type Config struct {
@@ -66,6 +67,7 @@ type App struct {
 	status  map[string]string
 	logBuf  []string
 	sideKey string
+	sideHw  int // 0 unknown, 1 off, 2 on
 	sideAt  time.Time
 }
 
@@ -123,7 +125,7 @@ func (a *App) connectDevices() {
 		if info, ok := findAula(); ok {
 			if d, err := hidOpen(info); err == nil {
 				a.aula = &Aula{dev: d}
-				a.sideKey = ""
+				a.sideKey, a.sideHw = "", 0
 				a.setStatus("keyboard", "connected|"+info.Product)
 				a.logf("keyboard connected: %s", info.Product)
 			} else {
@@ -183,6 +185,24 @@ func (a *App) updateSide(c Config) {
 		return
 	}
 	s := c.Side
+	// experimental firmware sync: let the keyboard drive the strip itself
+	// (only written when turned on, or turned off again in this session, to avoid extra memory writes)
+	if want := map[bool]int{false: 1, true: 2}[s.HwSync]; (s.HwSync && a.sideHw != 2) || (!s.HwSync && a.sideHw == 2) {
+		v := byte(0)
+		if s.HwSync {
+			v = 1
+		}
+		if err := a.aula.dev.Write(a.aula.packet(0x04, 0x22, 1, 0, []byte{v})); err != nil {
+			a.dropAula(err)
+			return
+		}
+		a.sideHw = want
+		a.sideKey = ""
+		a.logf("side light sync (firmware) set to %v", s.HwSync)
+	}
+	if s.HwSync {
+		return
+	}
 	// The side setting is stored in the keyboard's memory and every write restarts the strip,
 	// so only write when the user's choice changes — never because the animation moved.
 	// In "follow keyboard" mode the key is the effect + colors, and the matching side color is

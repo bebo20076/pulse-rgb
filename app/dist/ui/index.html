@@ -121,7 +121,8 @@
         </div>
         <label>السطوع <input type="range" id="sdBright" min="0" max="4" step="1" style="width:110px"></label>
         <label>السرعة <input type="range" id="sdSpeed" min="0" max="4" step="1" style="width:110px"></label><br>
-        <label><input type="checkbox" id="sdSync"> يتبع نمط الكيبورد تلقائياً</label>
+        <label><input type="checkbox" id="sdSync"> يتبع نمط الكيبورد تلقائياً</label><br>
+        <label><input type="checkbox" id="sdHw"> مزامنة الشريط من الكيبورد نفسه (تجريبي)</label>
       </div>
     </div>
     <div class="device">
@@ -242,18 +243,18 @@ function syncUI() {
   $('enabled').checked = C.enabled; $('swapZones').checked = C.swapZones; $('typing').checked = C.typing;
   const d = C.side;
   $('sdMode').value = d.mode; $('sdColor').value = d.color; $('sdMix').checked = d.mix;
-  $('sdBright').value = d.bright; $('sdSpeed').value = d.speed; $('sdSync').checked = d.sync;
+  $('sdBright').value = d.bright; $('sdSpeed').value = d.speed; $('sdSync').checked = d.sync; $('sdHw').checked = !!d.hwSync;
   if (!thumbs.length) buildList();
   document.querySelectorAll('.fx').forEach(el => el.classList.toggle('active', el.dataset.id === C.fx));
 }
 const num = new Set(['speed', 'bright', 'size', 'dir', 'kbFps']);
 for (const k of ['speed', 'bright', 'size', 'c1', 'c2', 'dir', 'kbFps']) $(k).addEventListener('input', e => { C[k] = num.has(k) ? +e.target.value : e.target.value; push(); syncUI(); });
 for (const k of ['enabled', 'swapZones', 'typing']) $(k).addEventListener('change', e => { C[k] = e.target.checked; push(); });
-const sideMap = { sdMode: 'mode', sdColor: 'color', sdMix: 'mix', sdBright: 'bright', sdSpeed: 'speed', sdSync: 'sync' };
+const sideMap = { sdMode: 'mode', sdColor: 'color', sdMix: 'mix', sdBright: 'bright', sdSpeed: 'speed', sdSync: 'sync', sdHw: 'hwSync' };
 for (const id in sideMap) $(id).addEventListener('change', e => {
   const k = sideMap[id], v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
   C.side[k] = ['mode', 'bright', 'speed'].includes(k) ? +v : v;
-  if (id !== 'sdSync') C.side.sync = false;
+  if (id !== 'sdSync' && id !== 'sdHw') C.side.sync = false;
   push(); syncUI();
 });
 $('autostart').onchange = e => fetch('/api/autostart?on=' + (e.target.checked ? 1 : 0), { method: 'POST' });

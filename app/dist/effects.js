@@ -316,15 +316,24 @@ function pulseKey(code) {
 // side strip setting that matches the current effect (when "follow keyboard" is on)
 // returns { mode 0..5, mix bool, color '#rrggbb' } — brightness/speed come from the user's settings
 function pulseSideFor(cfg) {
+  // The strip can't be streamed (firmware limit), so pick one of its 6 built-in modes that MOVES
+  // like the effect does: 1 rainbow, 2 color cycle, 3 static, 4 breathing, 5 bounce.
   const id = cfg.fx, fx = EFFECTS[id] || {}, c1 = cfg.c1;
-  if (id === 'static') return { mode: 3, mix: false, color: c1 };
-  if (id === 'breathing' || id === 'heartbeat') return { mode: 4, mix: false, color: c1 };
-  if (id === 'spectrum' || id === 'rainbowBreath') return { mode: 2, mix: true, color: c1 };
-  if (fx.cat === 'قوس قزح' || ['plasma', 'audioBars', 'snake', 'glitch', 'fireworks'].includes(id)) return { mode: 1, mix: true, color: c1 };
-  if (id === 'scanner' || id === 'comet' || id === 'bounce') return { mode: 5, mix: false, color: c1 };
   let r = 0, g = 0, bl = 0; for (const k of keys) { r += k.color[0]; g += k.color[1]; bl += k.color[2]; }
   const n = keys.length, mx = Math.max(r, g, bl) / n || 1, f = 255 / mx;
-  return { mode: 3, mix: false, color: '#' + [r, g, bl].map(v => Math.round(clamp(v / n * f, 0, 255)).toString(16).padStart(2, '0')).join('') };
+  const avg = '#' + [r, g, bl].map(v => Math.round(clamp(v / n * f, 0, 255)).toString(16).padStart(2, '0')).join('');
+  const rainbowLike = ['plasma', 'kaleidoscope', 'glitch', 'fireworks', 'snake', 'noiseMap', 'zigzag', 'bloom', 'hypnotoad', 'tunnel', 'doubleRainbow', 'hueWaveUp', 'audioBars', 'pixelRain', 'vortex'];
+  const cycling = ['spectrum', 'colorWipe', 'mosaic', 'jellybean', 'checker', 'candy', 'police', 'strobe', 'audioFlash'];
+  const moving = ['scanner', 'comet', 'bounce', 'visor', 'rotatingBeam', 'crossing', 'spotlight', 'swirlCircles', 'marquee', 'helix', 'wavy'];
+  if (id === 'static') return { mode: 3, mix: false, color: c1 };
+  if (id === 'rainbowBreath') return { mode: 4, mix: true, color: c1 };
+  if (id === 'breathing' || id === 'heartbeat' || id === 'dualBreath') return { mode: 4, mix: false, color: c1 };
+  if (cycling.includes(id)) return { mode: 2, mix: true, color: c1 };
+  if (fx.cat === 'قوس قزح' || rainbowLike.includes(id)) return { mode: 1, mix: true, color: c1 };
+  if (moving.includes(id)) return { mode: 5, mix: false, color: avg };
+  if (fx.cat === 'تفاعلي') return { mode: 3, mix: false, color: avg };
+  // everything else animates (fire, aurora, ocean, matrix, lava...): breathe in its main color
+  return { mode: 4, mix: false, color: avg };
 }
 // list for the settings page
 function pulseEffectList() {
